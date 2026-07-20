@@ -14,7 +14,7 @@
 
 - 🔐 **One permission set, fully wired.** Creates `aws_ssoadmin_permission_set` plus everything that is meaningless without it: an optional inline policy, managed-policy attachments, and principal→account assignments.
 - 🕒 **Short sessions by default.** `session_duration` defaults to **`PT1H`** (1 hour) — federated credentials expire fast, limiting exposure. Raise it only when a workload genuinely needs longer.
-- 🧱 **Least-privilege by construction.** No wildcard policy is ever baked in; the caller supplies managed-policy ARNs (from `tf-mod-aws-iam-policy` or AWS-managed) and/or a single inline policy.
+- 🧱 **Least-privilege by construction.** No wildcard policy is ever baked in; the caller supplies managed-policy ARNs (from `terraform-aws-iam-policy` or AWS-managed) and/or a single inline policy.
 - 👥 **Group-first grants.** `account_assignments` default `principal_type` to `GROUP` — prefer group-based access over per-user grants.
 - 🪪 **No long-lived keys.** Identity Center grants role-based, federated access across accounts — no IAM users, no static access keys.
 - 🏷️ **Tags on the keystone.** `var.tags` flows to the permission set (the only taggable resource) and merges with provider `default_tags`; the merged set is surfaced as `tags_all`.
@@ -38,15 +38,15 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ## 🗺️ Where this fits in the family
 
-`tf-mod-aws-iam-identity-center` is an **identity module** — it consumes policy ARNs from `tf-mod-aws-iam-policy`, an enabled Identity Center `instance_arn` (an account prerequisite), identity-store principals, and AWS Organizations account ids.
+`terraform-aws-iam-identity-center` is an **identity module** — it consumes policy ARNs from `terraform-aws-iam-policy`, an enabled Identity Center `instance_arn` (an account prerequisite), identity-store principals, and AWS Organizations account ids.
 
 ```mermaid
 flowchart LR
- policy["tf-mod-aws-iam-policy<br/>managed policies"]
+ policy["terraform-aws-iam-policy<br/>managed policies"]
  org["AWS Organizations<br/>(target account ids)"]
  inst["IAM Identity Center instance<br/>(account prerequisite)"]
  idstore["Identity store / external IdP<br/>(users & groups)"]
- idc["tf-mod-aws-iam-identity-center<br/>permission set + assignments"]
+ idc["terraform-aws-iam-identity-center<br/>permission set + assignments"]
  accts["Target AWS accounts<br/>(AWSReservedSSO roles)"]
 
  policy -->|"policy arn"| idc
@@ -64,7 +64,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
- subgraph mod["tf-mod-aws-iam-identity-center"]
+ subgraph mod["terraform-aws-iam-identity-center"]
  ps["aws_ssoadmin_permission_set.this<br/>(keystone)<br/>name + session_duration + relay_state"]
  inline["aws_ssoadmin_permission_set_inline_policy.this<br/>optional, guarded for_each (0 or 1)"]
  attach["aws_ssoadmin_managed_policy_attachment.this<br/>for_each managed_policy_arns"]
@@ -140,7 +140,7 @@ Least-privilege actions the **Terraform execution identity** needs to manage thi
 ## 📁 Module Structure
 
 ```
-tf-mod-aws-iam-identity-center/
+terraform-aws-iam-identity-center/
 ├── providers.tf # required_providers (aws >= 6.0, < 7.0); no provider block
 ├── variables.tf # name → instance_arn → optional config → child collections → tags
 ├── main.tf # aws_ssoadmin_permission_set.this + inline / attachment / assignment
@@ -157,7 +157,7 @@ Smallest working call — a read-only permission set granting one group access t
 
 ```hcl
 module "readonly_access" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-readonly"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -187,7 +187,7 @@ module "readonly_access" {
 | Input | Type | Source module |
 |---|---|---|
 | `instance_arn` | `string` (SSO instance ARN) | account prerequisite (enabled IAM Identity Center instance) |
-| `managed_policy_arns` | `set(string)` (policy ARNs) | `tf-mod-aws-iam-policy` / AWS-managed |
+| `managed_policy_arns` | `set(string)` (policy ARNs) | `terraform-aws-iam-policy` / AWS-managed |
 | `account_assignments[*].principal_id` | `string` (identity-store id) | Identity Center directory / external IdP |
 | `account_assignments[*].target_id` | `string` (AWS account id) | AWS Organizations |
 
@@ -218,7 +218,7 @@ module "readonly_access" {
 
 ```hcl
 module "readonly" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-readonly"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -240,7 +240,7 @@ module "readonly" {
 
 ```hcl
 module "admin" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-admin"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -263,7 +263,7 @@ module "admin" {
 
 ```hcl
 module "s3_reader" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-s3-reader"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -288,17 +288,17 @@ module "s3_reader" {
 </details>
 
 <details>
-<summary><strong>4 · Customer-managed policy wired from <code>tf-mod-aws-iam-policy</code></strong></summary>
+<summary><strong>4 · Customer-managed policy wired from <code>terraform-aws-iam-policy</code></strong></summary>
 
 ```hcl
 module "data_policy" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-policy?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-policy?ref=v1.0.0"
   name   = "casey-data-read"
   policy = data.aws_iam_policy_document.data_read.json
 }
 
 module "data_access" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-data-read"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -320,7 +320,7 @@ module "data_access" {
 
 ```hcl
 module "readonly_org" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-org-readonly"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -342,7 +342,7 @@ module "readonly_org" {
 
 ```hcl
 module "break_glass" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-break-glass"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -369,7 +369,7 @@ module "break_glass" {
 
 ```hcl
 module "console_power" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name             = "casey-power-user"
   instance_arn     = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -389,7 +389,7 @@ module "console_power" {
 
 ```hcl
 module "billing_view" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-billing-view"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -409,7 +409,7 @@ module "billing_view" {
 
 ```hcl
 module "scoped_admin" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-scoped-admin"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -445,7 +445,7 @@ provider "aws" {
 }
 
 module "tagged_ps" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-tagged"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -468,7 +468,7 @@ module "tagged_ps" {
 
 ```hcl
 module "staged_ps" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-staged"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -488,7 +488,7 @@ module "staged_ps" {
 data "aws_ssoadmin_instances" "this" {}
 
 module "lookup_ps" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-lookup"
   instance_arn = tolist(data.aws_ssoadmin_instances.this.arns)[0]
@@ -507,7 +507,7 @@ module "lookup_ps" {
 
 ```hcl
 module "ops_role" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name         = "casey-ops"
   instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
@@ -515,7 +515,7 @@ module "ops_role" {
   managed_policy_arns = [
     "arn:aws:iam::aws:policy/AmazonEC2ReadOnlyAccess",
     "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess",
-    module.custom_ops_policy.arn, # customer-managed, from tf-mod-aws-iam-policy
+    module.custom_ops_policy.arn, # customer-managed, from terraform-aws-iam-policy
   ]
 
   account_assignments = {
@@ -545,14 +545,14 @@ data "aws_identitystore_group" "auditors" {
 
 # Least-privilege customer-managed policy.
 module "audit_policy" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-policy?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-policy?ref=v1.0.0"
   name   = "casey-audit-read"
   policy = data.aws_iam_policy_document.audit.json
 }
 
 # This module — permission set + assignments across the org.
 module "auditor_access" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-identity-center?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-identity-center?ref=v1.0.0"
 
   name             = "casey-auditor"
   instance_arn     = tolist(data.aws_ssoadmin_instances.this.arns)[0]
@@ -643,7 +643,7 @@ Secure-by-default posture and every opt-out, explicitly:
 > Permission sets hold **no data at rest**, so encryption defaults are N/A. The secure posture here is **short sessions + least-privilege + group-based, federated access**. Document each opt-out in your root module so reviewers can see what was loosened.
 
 Other principles:
-- **One composite, one keystone.** The permission set owns only the resources meaningless without it (inline policy, attachments, assignments). Managed policies referenced by ARN are authored by `tf-mod-aws-iam-policy`; the Identity Center instance is enabled out-of-band — keeping blast radius to a single permission set and its grants.
+- **One composite, one keystone.** The permission set owns only the resources meaningless without it (inline policy, attachments, assignments). Managed policies referenced by ARN are authored by `terraform-aws-iam-policy`; the Identity Center instance is enabled out-of-band — keeping blast radius to a single permission set and its grants.
 - **`for_each`, never `count`,** for child collections — assignments keyed by stable caller strings so reorders don't churn the plan; the inline policy uses a guarded `for_each` (`{ this =... }` or `{}`).
 - **Primary outputs `id` + `arn`**, plus `name`, `account_assignment_ids`, and `tags_all`.
 
@@ -716,7 +716,7 @@ tags_all = { "DataClass" = "internal", "Environment" = "multi" }
 - [IAM roles created by IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/identity-center-and-iam-roles.html)
 - [Create a permission set](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtocreatepermissionset.html)
 - Terraform: [`aws_ssoadmin_permission_set`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssoadmin_permission_set) · [`aws_ssoadmin_managed_policy_attachment`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssoadmin_managed_policy_attachment) · [`aws_ssoadmin_account_assignment`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssoadmin_account_assignment) · [`aws_ssoadmin_instances`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/ssoadmin_instances)
-- Sibling modules: `tf-mod-aws-iam-policy`, `tf-mod-aws-iam-role`, `tf-mod-aws-iam-identity-provider`, `tf-mod-aws-iam-group`
+- Sibling modules: `terraform-aws-iam-policy`, `terraform-aws-iam-role`, `terraform-aws-iam-identity-provider`, `terraform-aws-iam-group`
 - Module internals: `SCOPE.md`
 
 ---

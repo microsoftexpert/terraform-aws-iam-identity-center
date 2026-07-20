@@ -1,4 +1,4 @@
-# tf-mod-aws-iam-identity-center — SCOPE
+# terraform-aws-iam-identity-center — SCOPE
 
 Composite module for an AWS IAM Identity Center (SSO) permission set and its
 account assignments. It owns a permission set, its inline and managed-policy
@@ -24,7 +24,7 @@ Referenced by ARN/id, never created here:
 
 - The **IAM Identity Center instance** — `instance_arn` (an account prerequisite; enabled outside this module)
 - The **identity store** users/groups (`principal_id`) — managed in the Identity Center directory or an external IdP
-- Managed policies attached by ARN — AWS-managed or `tf-mod-aws-iam-policy`
+- Managed policies attached by ARN — AWS-managed or `terraform-aws-iam-policy`
 - A permissions-boundary / customer-managed policy reference — by name/ARN
 - Target AWS accounts (`target_id`) — from AWS Organizations
 
@@ -33,7 +33,7 @@ Referenced by ARN/id, never created here:
 | Input | Type | Source module |
 |---|---|---|
 | `instance_arn` | `string` (SSO instance ARN) | account prerequisite (enabled IAM Identity Center instance) |
-| `managed_policy_arns` | `set(string)` (policy ARNs) | `tf-mod-aws-iam-policy` / AWS-managed |
+| `managed_policy_arns` | `set(string)` (policy ARNs) | `terraform-aws-iam-policy` / AWS-managed |
 | `account_assignments[*].principal_id` | `string` (identity store id) | Identity Center directory / external IdP |
 | `account_assignments[*].target_id` | `string` (AWS account id) | AWS Organizations |
 
